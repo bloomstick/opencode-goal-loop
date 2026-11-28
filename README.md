@@ -1,16 +1,20 @@
-# opencode-goal-loop
+# opencode-mission-loop
 
 Tell OpenCode what you want. Get verified code back. No babysitting, no
 plugins, nothing that can crash the service.
 
-`/goal-custom` (OpenCode's native `/goal` is separate) turns a task into
+> **Name history:** this is `opencode-goal-loop` renamed. `/goal-custom`
+> became **`/mission`** because OpenCode ships a native `/goal` — same
+> loop, no collision. History in `CHANGELOG.md` and `.opencode/`.
+
+`/mission` turns a task into
 confirmed requirements, fans them out to child agents running in parallel,
 integrates the results one by one, and verifies
 every requirement before reporting DONE. One invocation runs to completion,
 then stops -- no schedules, no watchers, no background state.
 
 ```text
-/goal-custom build a typing practice web app for kids
+/mission build a typing practice web app for kids
 ```
 
 Why no plugin: the service log shows `opencode-goal-plugin@0.11.0`
@@ -22,16 +26,19 @@ hooks or auto-continue, foreground child agents only, and one plain
 `reqs-manifest.md` per goal instead of lock files.
 
 Dispatch: the `subagent` tool when available (verified working
-2026-10-15), else foreground `opencode run` processes as fallback.
+2026-10-15; this harness exposes `explore` + `general`, so workers go
+out as self-contained `general` calls, report back on completion),
+else foreground `opencode run --agent mission-worker` processes as
+fallback. Full dispatch contract: `skills/mission-loop/SKILL.md` sec. 4.
 
 ## How it works
 
-`/goal-custom <task>` -> clarify requirements with you (best-guess atomics,
+`/mission <task>` -> clarify requirements with you (best-guess atomics,
 `recommend` accepts all) -> write `reqs-manifest.md` -> map the dependency
 DAG -> dispatch one worktree + branch per worker via `subagent` (fallback:
 foreground `opencode run`; independent requirements in parallel, same-file edits sequential) ->
 integrate sequentially with the green suite re-run after each -> verify every
-requirement -> report DONE. Full spec in `skills/goal-loop/SKILL.md`.
+requirement -> report DONE. Full spec in `skills/mission-loop/SKILL.md`.
 
 ## Watch your workers
 
@@ -51,7 +58,7 @@ npx tauri dev   # needs `opencode serve --service` once, so it can find sessions
 ```
 
 Prefer a binary? Every `watch-v*` tag builds an unsigned Windows `.exe`
-(+ MSI) on the [Releases](https://github.com/bloomstick/opencode-goal-loop/releases)
+(+ MSI) on the [Releases](https://github.com/bloomstick/opencode-mission-loop/releases)
 page via `.github/workflows/watch-release.yml`
 (SmartScreen "Unknown publisher" is expected -- no cert yet).
 Details: `watch/docs/WATCH.md`.
@@ -59,21 +66,21 @@ Details: `watch/docs/WATCH.md`.
 ## Install / update
 
 ```powershell
-.\scripts\Install-GoalLoop.ps1
+.\scripts\Install-MissionLoop.ps1
 # restart OpenCode, then:
-/goal-custom build a typing practice web app for kids
+/mission build a typing practice web app for kids
 ```
 
 The script clones (or pulls) this repo to
-`~/.config/opencode/goal-loop` and copies `commands/`, `agents/`, and
+`~/.config/opencode/mission-loop` and copies `commands/`, `agents/`, and
 `skills/` into the global OpenCode paths. Re-run it to update.
 `watch/` is intentionally not installed -- it runs separately (see above).
 
 ## Layout (repo = truth source)
 
-- `commands/goal-custom.md` -> global `~/.config/opencode/commands/goal-custom.md` (`/goal-custom`)
-- `agents/goal-orch.md`, `agents/goal-worker.md` -> global `agents/`
-- `skills/goal-loop/SKILL.md` -> global `skills/goal-loop/` (canonical spec)
-- `scripts/Install-GoalLoop.ps1` -- clone/pull + copy installer
+- `commands/mission.md` -> global `~/.config/opencode/commands/mission.md` (`/mission`)
+- `agents/mission-orch.md`, `agents/mission-worker.md` -> global `agents/`
+- `skills/mission-loop/SKILL.md` -> global `skills/mission-loop/` (canonical spec)
+- `scripts/Install-MissionLoop.ps1` -- clone/pull + copy installer
 - `watch/` -- optional attended worker-chat viewer (cut-down dispatch)
 - `docs/watch.png` -- the screenshot above

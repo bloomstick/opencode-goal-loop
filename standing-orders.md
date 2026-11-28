@@ -1,10 +1,10 @@
-# Standing orders -- goal-loop orchestrator pre-authorizations
+# Standing orders -- mission-loop orchestrator pre-authorizations
 
 Template. The orchestrator reads this file at loop start (after
 clarify/resume, per skill sec. 2 step 1) and never gates on a listed
 power again; anything outside the list still asks. Edit the checkboxes
 to match what you pre-authorize. First install writes this template;
-later installs never overwrite your copy (see `Install-GoalLoop.ps1`).
+later installs never overwrite your copy (see `Install-MissionLoop.ps1`).
 
 ## Pre-authorized powers
 

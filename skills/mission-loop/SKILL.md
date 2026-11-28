@@ -1,9 +1,9 @@
 ---
-name: goal-loop
-description: Fully automated coding loop for OpenCode without plugins. Use when asked to run /goal-custom, drive requirements-to-verified-code with child agents via subagent tool or foreground opencode run, or replace crash-prone goal plugins.
+name: mission-loop
+description: Fully automated coding loop for OpenCode without plugins. Use when asked to run /mission, drive requirements-to-verified-code with child agents via subagent tool or foreground opencode run, or replace crash-prone goal plugins.
 ---
 
-# goal-loop - automated coding loop with child agents, no plugins
+# mission-loop - automated coding loop with child agents, no plugins
 
 Markdown-only replacement for crash-prone goal plugins: no TypeScript,
 no hooks, no server code, no background children, plain-manifest state
@@ -27,7 +27,7 @@ foreground `opencode run` processes per sec. 4, never background.
 - NEVER run `opencode run` in background (`shell` `background: true`,
   `Start-Job` holding it server-side, `&`, `nohup`). Foreground only.
 - NEVER add schedules, services, watchers, polling loops, idle hooks, or
-  background persistence. Attended loop only: one `/goal-custom` invocation runs
+  background persistence. Attended loop only: one `/mission` invocation runs
   to DONE, then stops. No timers survive the session.
 - NEVER write plugin state with locks/leases/claims (the old
   `.opencode/goals/state.json.lock*` system). Goal state is one plain
@@ -47,15 +47,15 @@ foreground `opencode run` processes per sec. 4, never background.
 
 ## 1. When to use
 
-- `/goal-custom <task>` — user wants requirements-to-verified-code, hands-off.
+- `/mission <task>` — user wants requirements-to-verified-code, hands-off.
 - 2+ independent file-disjoint requirements — fan out to child agents.
 - Single requirement — run it as one child agent, same protocol.
 - Do NOT use for open-ended chat, or for same-file edits in parallel
   (split into disjoint touch sets or run sequentially).
 
-## 2. Orchestrator loop (goal-orch, primary agent)
+## 2. Orchestrator loop (mission-orch, primary agent)
 
-Termination guarantee: every `/goal-custom` invocation ends in the same
+Termination guarantee: every `/mission` invocation ends in the same
 invocation as DONE (all REQs `done` + sec. 7 proof), explicit
 `blocked` (sec. 6 blocked report), or parked on `awaiting-input`
 (sec. 5: report names the REQ + pending question, then stop).
@@ -66,9 +66,9 @@ sec. 2 step 5, `resends: <n>/10`). Terminal paths are: (a) all-done,
 (d) parked-awaiting-input per sec. 5.
 
 1. **Clarify / Resume.** If a manifest already exists for the goal
-   (`.opencode/goal-loop/<slug>/reqs-manifest.md` - including the first
+   (`.opencode/mission-loop/<slug>/reqs-manifest.md` - including the first
    message after a restart, where the user says "continue" or re-runs
-   `/goal-custom`), do NOT re-clarify: run the RESUME rule (see sec. 8) first
+   `/mission`), do NOT re-clarify: run the RESUME rule (see sec. 8) first
    and continue from the first non-done, non-blocked, non-awaiting REQ
    (`blocked` counts as blocked; `awaiting-input`
    counts as parked per sec. 5). Only clarify a fresh goal
@@ -85,12 +85,12 @@ sec. 2 step 5, `resends: <n>/10`). Terminal paths are: (a) all-done,
    (returning for one more preference at a time) is a loop stall and is
    banned with the same force as backgrounding. Standing orders: immediately after
    clarify/resume, read standing orders (global config copy deployed
-   by `Install-GoalLoop.ps1`, falling back to the repo
+   by `Install-MissionLoop.ps1`, falling back to the repo
    `standing-orders.md` template) and never gate on a listed power
    again; anything outside the list still asks. Step 0 first
-   (commands/goal-custom.md): run scripts/goal-init.ps1 and quote its MACHINE
+   (commands/mission.md): run scripts/mission-init.ps1 and quote its MACHINE
    block; STOP on failure. Attachments (orch-side only): save each
-   `/goal-custom` user-attached file VERBATIM to
+   `/mission` user-attached file VERBATIM to
    `<goaldir>/attachments/<original-name>` before the init call (only the
    orchestrator ever sees the content); the manifest Attachments block
    holds SAVED paths + sha256 (sec. 5). Clarify-check: if the user
@@ -99,7 +99,7 @@ sec. 2 step 5, `resends: <n>/10`). Terminal paths are: (a) all-done,
    of running blind. Workers receive NO attachments, never. Resend
    rules: see step 5.
 2. **Manifest.** Write `reqs-manifest.md` (see sec. 5) under
-   `.opencode/goal-loop/<slug>/` (repo-local, per goal). This file, not
+   `.opencode/mission-loop/<slug>/` (repo-local, per goal). This file, not
    chat memory, is the acceptance record and the resumable state for
    sec. 8 RESUME. Commit AND push the goal branch after every manifest
    mutation (see sec. 5 rules).
@@ -107,22 +107,23 @@ sec. 2 step 5, `resends: <n>/10`). Terminal paths are: (a) all-done,
    (bounded fan-out: see step 4); dependent ones run in order. Same-file
    edits always sequential.
 4. **Dispatch.** Fetch `origin` first; base every worker branch on the
-   `origin/main` tip. One worktree + branch per worker (see sec. 4;
-   mandatory for isolation + remote backup; per-worker branches and the
-   step 5 budgets hold under fan-out too). Write a deltas-only worker
-   prompt file (see sec. 3) saved under `prompts/` (see sec. 5), record
-   the run in the manifest, commit AND push the goal branch, then run it
-   foreground and collect the report block. The prompt Preamble names the
-   EXACT skill sections and files the worker must read (e.g. sec. 5 +
-   sec. 8 only); the worker reads nothing beyond that list without
-   recording why. No attachments on worker dispatches, ever: the worker
-   `opencode run` call carries `-f <prompt-file>` ONLY, and the Runs
-   record carries no attachment field. Resend rules: see step 5.
-   Bounded fan-out: file-disjoint REQs MAY dispatch in
-   parallel, at most 3 concurrent FOREGROUND runs in one shell call that
-   waits for all of them (never background persistence: server-held
-   background children restarted the server 3 times on 2026-10-12, see
-   Appendix). Same-file edits stay sequential.
+   `origin/main` tip. One worktree + branch per worker (mandatory for
+   isolation + remote backup; per-worker branches and the step 5 budgets
+   hold under fan-out too). Write a deltas-only worker prompt file
+   (see sec. 3) saved under `prompts/` (see sec. 5), record the run in
+   the manifest, commit AND push the mission branch, then dispatch via
+   the `subagent` tool (sec. 4; self-contained prompt, report collected
+   from its completion message) or foreground `opencode run` as fallback.
+   The prompt Preamble names the EXACT skill sections and files the
+   worker must read (e.g. sec. 5 + sec. 8 only); the worker reads
+   nothing beyond that list without recording why. No attachments on
+   worker dispatches, ever: subagent prompts carry the brief body only,
+   and the `opencode run` fallback carries `-f <prompt-file>` ONLY; the
+   Runs record carries no attachment field. Resend rules: see step 5.
+   Bounded fan-out: file-disjoint REQs MAY dispatch in parallel via one
+   turn of `subagent` calls (at most 3; server-held background children
+   restarted the server 3 times on 2026-10-12, so never background
+   persistence — see Appendix). Same-file edits stay sequential.
    Tiny-task fast path: the orchestrator MAY execute a requirement inline
    with NO worker iff ALL hold: touches at most 2 files of substantive
    change, expected diff at most ~30 added lines, no cross-file hunt
@@ -141,7 +142,7 @@ sec. 2 step 5, `resends: <n>/10`). Terminal paths are: (a) all-done,
    foreground run, before any integrate, the orchestrator saves the
    captured stdout to `runs/<req>-run<N>.out` under the goal dir (N counts
    every attempt: 1 is the initial run) and runs the PURE checker on it:
-   `scripts/goal-loop/Check-GoalOutput.ps1 -Transcript
+   `scripts/mission-loop/Check-MissionOutput.ps1 -Transcript
    runs/<req>-run<N>.out`. The checker only reads the transcript and prints
    a verdict; it never dispatches. The orchestrator executes every resend
    and records it. Verdicts:
@@ -155,19 +156,23 @@ sec. 2 step 5, `resends: <n>/10`). Terminal paths are: (a) all-done,
    - CONTINUE means no DONE/BLOCKED verdict is possible yet (checker
      reasons: no block / block not last / malformed): re-send a `continue
      + outstanding items + report-block demand` prompt into the SAME
-     session id (the id assigned at dispatch, continued with `-s` /
-     `--session`, never a fresh session id), foreground per sec. 4.
-     Context accumulates in that session instead of restarting.
+     session (subagent path: follow-up call carrying the returned
+     session id; CLI path: the id assigned at dispatch, continued with
+     `-s` / `--session`), never a fresh session id, foreground per
+     sec. 4. Context accumulates in that session instead of restarting.
    Session targeting: the server assigns the session id at dispatch --
    NEVER pass `-s` / `--session` with a fresh custom id on the initial
    run: CLI-created custom ids trip the free-tier auth gate (an empty
    session is created but the first model call fails with "free tier can
-   only be used from within OpenCode", proven 2026-10-15). Dispatch
-   WITHOUT `-s` and tag the run `--title goal-<slug>-<REQ>-run<n>`
-   (run1 for the initial run), then resolve the assigned id via
-   `opencode session list` (match the title) and record it in the Runs
-   record. Resends continue that assigned id with `-s` / `--session`
-   (proven good on server-assigned ids), never a fresh session id. One
+   only be used from within OpenCode", proven 2026-10-15). Subagent
+   path: the call returns the session id; record it in the Runs record
+   (`session ses_...`, title `mission-<slug>-<REQ>-run<n>`, run1 for the
+   initial run) and continue it with follow-up calls. CLI path: dispatch
+   WITHOUT `-s` and tag the run `--title mission-<slug>-<REQ>-run<n>`,
+   then resolve the assigned id via `opencode session list` (match the
+   title) and record it in the Runs record. Resends continue that
+   assigned id (`-s` / `--session` proven good on server-assigned ids),
+   never a fresh session id. One
    session id per REQ attempt chain. Delete the empty husk if a `-s`
    attempt ever slips through (`opencode session delete <id>`).
    Budget: max 10 resends after the initial run, counted in the manifest
@@ -222,12 +227,12 @@ sec. 2 step 5, `resends: <n>/10`). Terminal paths are: (a) all-done,
 ## 3. Worker prompt file (deltas-only)
 
 Write to a saved prompt file under the goal dir (never $TEMP only),
-e.g. `.opencode/goal-loop/<slug>/prompts/REQ-01.<code>.md`. The saved
+e.g. `.opencode/mission-loop/<slug>/prompts/REQ-01.<code>.md`. The saved
 file plus the recorded order text is
 the byte-identical re-fire source for sec. 8 RESUME; record its path in
 the manifest Runs record (sec. 5) before dispatch.
 
-Invariant boilerplate lives once in `agents/goal-worker.md` (heartbeat
+Invariant boilerplate lives once in `agents/mission-worker.md` (heartbeat
 shape, landing report-block shape, never-background, no-`task` tool,
 Windows notes, proof norms, never-yield): do NOT repeat it in the prompt.
 Prompt + agent file is the worker's full context; a worker with ONLY the
@@ -242,7 +247,7 @@ beyond that list without recording why in its report.
 The prompt carries deltas only, in order:
 
 1. **Preamble:** base SHA + `git log --oneline -3` verify, ordered read
-   list (scoped per above), skill to load (`goal-loop`).
+   list (scoped per above), skill to load (`mission-loop`).
 2. **Context:** what exists, why this task, what is out of scope (name the
    other workers/requirements).
 3. **Scope:** allowed files ONLY (new file or explicit list) + numbered
@@ -257,22 +262,47 @@ The prompt carries deltas only, in order:
    trimmed command outputs (`Select-Object -First N`) plus hashes over
    the full dumps, quoted; full terminal scrollback is not evidence.
 
-Keep prompt deltas precise - the prompt plus `agents/goal-worker.md` is
+Keep prompt deltas precise - the prompt plus `agents/mission-worker.md` is
 the worker's full context.
 
-## 4. Dispatch (foreground only)
+## 4. Dispatch (subagent-first, foreground CLI fallback)
 
-Generic (any repo), one foreground call per worker batch, large timeout:
+Primary path — the `subagent` tool (verified working in this harness).
+One call per worker; file-disjoint REQs may go in the same turn
+(at most 3 parallel). Same-file edits stay sequential.
+
+- `agent`: `general` (the only worker-capable agent here; `explore` is
+  read-only triage). There are no custom agent types: the prompt must be
+  SELF-CONTAINED — the order plus the worker protocol essentials (scope,
+  acceptance bar, heartbeat/report-block shape, proof norms,
+  never-background, branch-only). Do not reference
+  `agents/mission-worker.md` by path (a fresh child cannot resolve it);
+  paste the invariant block into the prompt instead (keep it tight:
+  scope, acceptance deltas, report order from sec. 3, proof norms from
+  sec. 6).
+- `description`: 3-5 word label (`mission-<slug>-<REQ>`).
+- `prompt`: repo root, pre-created worktree dir + branch, allowed files
+  ONLY, numbered requirements with verification per requirement,
+  acceptance bar, report-block field order. No attachments, ever.
+- The call returns a session id immediately; the completion report
+  arrives as a background message. Record the session id in the Runs
+  record, save the report text to `runs/<req>-run<N>.out`, run the
+  checker (sec. 2 step 5) before any integrate. Resends continue the
+  SAME session via a follow-up call carrying that session id, never a
+  fresh worker on the same branch.
+
+Fallback path — foreground `opencode run` (flags verified on
+opencode v2.26), one call per worker batch, large timeout:
 
 ```powershell
-opencode run --auto --agent goal-worker --model <incumbent-free-model> --title goal-<slug>-<REQ>-run<n> -f <prompt-file> "<order>"
+opencode run --auto --agent mission-worker --title mission-<slug>-<REQ>-run<n> -f <prompt-file> "<order>"
 ```
 
 Free-tier auth gate (proven 2026-10-15): NEVER pass `-s` / `--session`
 with a fresh custom id -- CLI-created custom ids fail the free tier
 ("can only be used from within OpenCode") while server-assigned sessions
 run fine, including resends. So the initial run carries NO `-s` (the
-`--title goal-<slug>-<REQ>-run<n>` tag identifies the chain); afterwards
+`--title mission-<slug>-<REQ>-run<n>` tag identifies the chain); afterwards
 resolve the assigned id (`opencode session list`, match the title),
 record it in the Runs record, and continue it for resends with
 `-s <assigned-id>`. If a custom-`-s` husk ever gets created (empty
@@ -280,21 +310,17 @@ record it in the Runs record, and continue it for resends with
 later RESUME never mistakes it for a live session.
 
 <prompt-file> is the saved file under
-`.opencode/goal-loop/<slug>/prompts/` (see sec. 5), not a $TEMP copy;
+`.opencode/mission-loop/<slug>/prompts/` (see sec. 5), not a $TEMP copy;
 <order> must match the manifest Runs record verbatim so a re-fire is
-byte-identical. Worker dispatches carry `-f <prompt-file>` ONLY, never
-attachments (re-fire rules per sec. 2 step 5). Never add `--model`:
+byte-identical. CLI worker dispatches carry `-f <prompt-file>` ONLY,
+never attachments (re-fire rules per sec. 2 step 5). Never add `--model`:
 workers inherit the session model, and sec. 0 bans local models as workers.
 
-In noveldream, ALWAYS dispatch through `tools/dispatch/` (it parents each
-`opencode run` as a foreground process so the server never holds background
-children): `Invoke-Dispatch.ps1` for one worker, `Invoke-Fanout.ps1` for
-2+ parallel workers, one foreground `shell` call that waits, `-DryRun`
-first when changing the scripts. See the `delegate` skill for exact
-invocations.
-
-To stop a worker there is no kill API: read its transcript, then abandon
-its branch/worktree. The fan-out `-Timeout` cap stops hung jobs.
+To stop a worker there is no kill API for subagent children: read its
+latest report, verify the worktree (no `index.lock`, sane status), then
+abandon its branch/worktree. For CLI workers, `opencode session delete
+<id>` terminates the mid-turn loop first. The fan-out timeout cap stops
+hung jobs.
 
 Worker death mid-task (user order 2026-10-17, proven after four
 host-restart worker deaths): CONTINUE the stopped session by its
@@ -363,7 +389,7 @@ Base: <sha> | Date: <yyyy-mm-dd> | Slug: <slug> | Goal-branch: <goal-branch>
 - REQ-02: after REQ-01
 ## Runs
 ### REQ-02
-- dispatch: <date> branch <worker-branch> prompt `prompts/REQ-02.<code>.md` order "<order text>" session ses_ec2a...(server-assigned; title goal-<slug>-REQ-02-run1) resends: <n>/10
+- dispatch: <date> branch <worker-branch> prompt `prompts/REQ-02.<code>.md` order "<order text>" session ses_ec2a...(server-assigned; title mission-<slug>-REQ-02-run1) resends: <n>/10
 - run1: <date> pushed: <sha or FAIL> | out: `runs/REQ-02-run1.out` | verdict: <DONE | BLOCKED | CONTINUE + reason>
 - resend1: <date> verdict: <DONE | BLOCKED | CONTINUE + reason> | out: `runs/REQ-02-run2.out` | resends: 1/10
 - resend2: <date> verdict: <DONE | BLOCKED | CONTINUE + reason> | out: `runs/REQ-02-run3.out` | resends: 2/10
@@ -375,7 +401,7 @@ Base: <sha> | Date: <yyyy-mm-dd> | Slug: <slug> | Goal-branch: <goal-branch>
 Rules:
 
 - Save every worker prompt file + order text under the goal dir
-  (`.opencode/goal-loop/<slug>/prompts/`, e.g.
+  (`.opencode/mission-loop/<slug>/prompts/`, e.g.
   `prompts/REQ-01.<code>.md` plus the order string in the Runs record)
   so a re-fire is byte-identical: never rely on $TEMP copies after a
   restart, they do not survive one.
@@ -423,7 +449,7 @@ areas, risks, follow-ups). Proof norms: quote trimmed command outputs
 (`Select-Object -First N`) plus hashes over the full dumps; full
 terminal scrollback is not evidence. Stdout MUST end with the sec. 3 report block last.
 
-Checker contract (`Check-GoalOutput.ps1`, proven 2026-10-17 -- two
+Checker contract (`Check-MissionOutput.ps1`, proven 2026-10-17 -- two
 CONTINUE verdicts burned on one run before this was nailed): the
 report block is FIVE CONSECUTIVE SINGLE-LINE fields -- title line,
 `Added:`, `SLOC:`, `Tests/proofs:`, `Caveats:` -- each field ONE line
@@ -530,7 +556,7 @@ polling, idle hooks, unattended retries, or background work). In-turn resends st
 per sec. 2 step 5 only; a restart that kills a turn mid-loop resumes
 here, and only here, from the pushed Runs record (`resends: <n>/10`
 carries over). RESUME runs only on a human goal
-turn ("continue" or a re-run of `/goal-custom`) when a manifest exists. One
+turn ("continue" or a re-run of `/mission`) when a manifest exists. One
 invocation still ends at DONE or `blocked`, or at the next human turn
 with work still in flight; nothing keeps running
 after that.
@@ -538,7 +564,7 @@ after that.
 On ANY goal turn with an existing manifest, the orchestrator MUST,
 before any new dispatch:
 
-1. Read `.opencode/goal-loop/<slug>/reqs-manifest.md` (this file, not
+1. Read `.opencode/mission-loop/<slug>/reqs-manifest.md` (this file, not
    chat memory, is the truth). Run `git fetch origin` so reconciliation
    sees the live remote.
 2. Reconcile each non-done, non-awaiting REQ against git (a `done` REQ is never

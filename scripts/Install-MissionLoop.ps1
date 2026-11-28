@@ -1,23 +1,23 @@
 <#
 .SYNOPSIS
-    Install/update the goal-loop coding loop globally from its GitHub source.
+    Install/update the mission-loop coding loop globally from its GitHub source.
 .DESCRIPTION
-    Clones bloomstick/opencode-goal-loop (or pulls if present), then copies
+    Clones bloomstick/opencode-mission-loop (or pulls if present), then copies
     commands/*.md -> global commands, agents/*.md -> global agents,
     skills/* -> global skills, plus standing-orders.md -> global config
     (first install only, never overwrites). Re-run to update. No symlinks,
     no plugins, no background state. Restart OpenCode after install/update.
 .PARAMETER RepoUrl
-    Source repo URL. Default: https://github.com/bloomstick/opencode-goal-loop.git
+    Source repo URL. Default: https://github.com/bloomstick/opencode-mission-loop.git
 .PARAMETER SourceDir
-    Local git clone path. Default: ~/.config/opencode/goal-loop
+    Local git clone path. Default: ~/.config/opencode/mission-loop
 .EXAMPLE
-    .\Install-GoalLoop.ps1
-    .\Install-GoalLoop.ps1 -RepoUrl https://github.com/bloomstick/opencode-goal-loop.git
+    .\Install-MissionLoop.ps1
+    .\Install-MissionLoop.ps1 -RepoUrl https://github.com/bloomstick/opencode-mission-loop.git
 #>
 param(
-  [string]$RepoUrl = "https://github.com/bloomstick/opencode-goal-loop.git",
-  [string]$SourceDir = (Join-Path $env:USERPROFILE ".config/opencode/goal-loop")
+  [string]$RepoUrl = "https://github.com/bloomstick/opencode-mission-loop.git",
+  [string]$SourceDir = (Join-Path $env:USERPROFILE ".config/opencode/mission-loop")
 )
 $ErrorActionPreference = "Stop"
 
@@ -39,8 +39,12 @@ foreach ($D in @($CmdDir, $AgentDir, $SkillDir)) {
   New-Item -ItemType Directory -Force $D | Out-Null
 }
 
-# Remove the pre-rename command so it cannot shadow OpenCode's native /goal.
+# Remove pre-rename copies so only /mission remains (never ship both loops).
 Remove-Item (Join-Path $CmdDir "goal.md") -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $CmdDir "goal-custom.md") -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $AgentDir "goal-orch.md") -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $AgentDir "goal-worker.md") -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $SkillDir "goal-loop") -Recurse -Force -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $SourceDir "commands/*.md") $CmdDir -Force
 Copy-Item (Join-Path $SourceDir "agents/*.md") $AgentDir -Force
 foreach ($S in (Get-ChildItem (Join-Path $SourceDir "skills") -Directory)) {
@@ -60,4 +64,4 @@ if (Test-Path $OrdersSrc -PathType Leaf) {
   }
 }
 
-Write-Output "DONE: goal-loop installed globally. Restart OpenCode, then run /goal-custom <task>."
+Write-Output "DONE: mission-loop installed globally. Restart OpenCode, then run /mission <task>."

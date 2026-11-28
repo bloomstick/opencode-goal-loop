@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-    Initialize a goal-loop goal branch + goal dir (REQ-02 GI2, orch-side attachments only).
+    Initialize a mission-loop goal branch + goal dir (REQ-02 GI2, orch-side attachments only).
 .DESCRIPTION
     Deterministic, fail-loudly Step 0 init for one goal slug. Resolves the
     repo root, enforces a clean tree (tolerating ONLY untracked files under
     the pending goal dir, i.e. pre-seeded attachments), creates branch
-    goal/<slug>, creates the goal dir with prompts/ + attachments/, hashes
+    mission/<slug>, creates the goal dir with prompts/ + attachments/, hashes
     any present attachments into the manifest skeleton, commits + pushes
-    with upstream, and prints a MACHINE block. Entry point: commands/goal-custom.md
+    with upstream, and prints a MACHINE block. Entry point: commands/mission.md
     Step 0. Workers never run this; workers receive NO attachments.
 .PARAMETER Slug
     Goal slug: lowercase letters, digits, hyphens (e.g. my-goal).
@@ -18,7 +18,7 @@
     purpose: the script refuses ambient-CWD operation so it can never
     create branches or push in whatever directory you happen to stand in.
 .EXAMPLE
-    powershell -NoProfile -File scripts/goal-init.ps1 -Slug my-goal -Goal "Ship the thing" -RepoRoot "C:\work\myrepo"
+    powershell -NoProfile -File scripts/mission-init.ps1 -Slug my-goal -Goal "Ship the thing" -RepoRoot "C:\work\myrepo"
 #>
 param(
   [Parameter(Mandatory=$true)][string]$Slug,
@@ -44,8 +44,8 @@ if ($LASTEXITCODE -ne 0) { throw "cannot resolve origin/main in '$Root'" }
 $Base = $Base.Trim()
 if ($Base -notmatch '^[0-9a-f]{40}$') { throw "unreadable origin/main tip: '$Base'" }
 
-$Branch = "goal/$Slug"
-$GoalDirRel = ".opencode/goal-loop/$Slug"
+$Branch = "mission/$Slug"
+$GoalDirRel = ".opencode/mission-loop/$Slug"
 $PromptsRel = "$GoalDirRel/prompts"
 $AttachRel = "$GoalDirRel/attachments"
 $ManifestRel = "$GoalDirRel/reqs-manifest.md"
@@ -103,7 +103,7 @@ $Manifest = @(
 
 & cmd /c "git -C ""$Root"" add -f $GoalDirRel >nul 2>&1"
 if ($LASTEXITCODE -ne 0) { throw "git add $GoalDirRel failed" }
-& cmd /c "git -C ""$Root"" commit -m ""goal($Slug): init branch + manifest skeleton"" >nul 2>&1"
+& cmd /c "git -C ""$Root"" commit -m ""mission($Slug): init branch + manifest skeleton"" >nul 2>&1"
 if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
 & cmd /c "git -C ""$Root"" push -u origin $Branch >nul 2>&1"
 if ($LASTEXITCODE -ne 0) { throw "git push -u origin $Branch failed" }

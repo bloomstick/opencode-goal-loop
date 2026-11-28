@@ -1,4 +1,4 @@
-# Check-GoalOutput.ps1 - PURE same-session resend checker (REQ-02a).
+# Check-MissionOutput.ps1 - PURE same-session resend checker (REQ-02a).
 #
 # Reads a captured run transcript, finds the LAST report-shaped block in the
 # exact skill sec. 3 field order (CODE / Added / SLOC / Tests-proofs /
@@ -7,7 +7,7 @@
 # touches sessions. The orchestrator executes every resend (skill sec. 2
 # step 5) and records it in the manifest Runs record.
 #
-# Usage: powershell -NoProfile -File scripts/goal-loop/Check-GoalOutput.ps1 -Transcript runs/<req>-run<N>.out
+# Usage: powershell -NoProfile -File scripts/mission-loop/Check-MissionOutput.ps1 -Transcript runs/<req>-run<N>.out
 #
 # Verdicts (exit 0 always on a verdict path; script errors throw loudly):
 #   VERDICT: DONE "title"               last block has a plain title
@@ -21,7 +21,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if (-not (Test-Path -LiteralPath $Transcript -PathType Leaf)) {
-    throw "Check-GoalOutput: transcript not found: $Transcript"
+    throw "Check-MissionOutput: transcript not found: $Transcript"
 }
 
 $lines = Get-Content -LiteralPath $Transcript
