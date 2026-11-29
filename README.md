@@ -5,7 +5,7 @@ plugins, nothing that can crash the service.
 
 > **Name history:** this is `opencode-goal-loop` renamed. `/goal-custom`
 > became **`/mission`** because OpenCode ships a native `/goal` — same
-> loop, no collision. History in `CHANGELOG.md` and `.opencode/`.
+> loop, no collision. See `CHANGELOG.md`.
 
 `/mission` turns a task into
 confirmed requirements, fans them out to child agents running in parallel,

@@ -16,6 +16,17 @@ preferred path is the `subagent` tool (`default.subagent`) when available
 Fallback when `subagent` is unavailable (older free-tier sessions) is
 foreground `opencode run` processes per sec. 4, never background.
 
+Turn-boundary rule (2026-11-29, proven live: subagent children run in the
+background and report when they go idle): a `completed` background-result is
+a TURN BOUNDARY, never a finish. Only a DONE/`(blocked)` report block in the
+exact sec. 3 field order counts as a finished run. Every
+`completed`-without-report MUST be answered in the same orchestrator turn
+with either a same-session `continue` (sec. 2 step 5) or a manifest Runs
+entry recording the stall — never silence. The orchestrator never ends its
+turn with an unanswered idle worker while the REQ is still actionable
+(attended loop; nothing survives the session — the rule forces the nudge
+into the current turn, not into persistence).
+
 ## 0. Hard rules
 
 - Subagent dispatch is ALLOWED. Preferred child path is the `subagent`
@@ -290,6 +301,18 @@ One call per worker; file-disjoint REQs may go in the same turn
   checker (sec. 2 step 5) before any integrate. Resends continue the
   SAME session via a follow-up call carrying that session id, never a
   fresh worker on the same branch.
+- Worker self-continuation clause (2026-11-29): every dispatch prompt
+  carries this verbatim in the worker protocol block — "Your session may
+  idle and be resumed with a `continue` nudge: that is NORMAL, not a
+  failure. End ONLY with the sec. 3 five-line report (DONE or
+  `(blocked)`); anything else is a heartbeat, not a finish. On resume,
+  re-read your brief + this prompt, restart from the last COMMITTED
+  item (commit after every numbered item makes this lossless), and keep
+  going. Optionally mirror your brief title as your session `/goal`
+  (native OpenCode 2.2.1+ goal mode) as a backstop against idles — it
+  supplements, never replaces, the orchestrator driver (manifest +
+  checker remain the source of truth; native `/goal` drives one
+  session, it does not dispatch/verify/land)."
 
 Fallback path — foreground `opencode run` (flags verified on
 opencode v2.26), one call per worker batch, large timeout:
@@ -616,39 +639,13 @@ re-opens `blocked`, and never touches
 `awaiting-input` (only the human answer clears it per sec. 5). RESUME is
 the only restart path: it never adds autonomy beyond sec. 2 step 5.
 
-## Appendix: history and examples (non-normative)
-
-This appendix carries crash history, provenance, and rationale. It adds
-no rules: the normative core is secs. 0-8, which reads end-to-end
-without it.
-
-- Plugin crash history: `opencode-goal-plugin@0.11.0`
-  (`william-ricchiuti/OpenCode-goal-plugin#81`, silent service death)
-  was loaded on 2026-10-10; no trace of the `prevalentWare` variant was
-  ever installed. Server-held background `opencode run` children
-  restarted the server 3 times on 2026-10-12. Design answer: no hooks,
-  no background children, plain-manifest state only (see preamble).
-- GOALAUTO provenance + removal: the sec. 0 exception was a user order
-  of 2026-10-14 (arming made MANDATORY by user order 2026-10-15), the
-  ONLY exception ever granted. Register-then-enable was idempotent
-  because Register unregistered the name first. REMOVED by user order
-  2026-10-15 (REQ-01, full supervisor delete): the experiment caused
-  real harm (3 PC-killing supervisor pile-ons) and answered a question
-  the user never asked. The entire supervisor apparatus is gone
-  (`scripts/goal-supervisor/`, the installer deploy + PATH blocks, all
-  arm/disarm rules); RESUME, clarify-check, and LAND are unchanged
-  (transient retries + re-fire budgets were later retired by the
-  same-session resend driver, see step 5). A non-terminal wrap-up with
-  work in
-  flight now reports + waits for the human; nothing arms.
-- Worked rationale: stale bases strand work (hence fetch + rebase on
-  `origin/main` in sec. 2 step 4); PRs on the solo flow are pure
-  roundtrips with no gate (hence merge-locally LAND in sec. 7); sunk-cost
-  sprawl kills tiny tasks (hence the ~15 min inline escalation in sec. 2
-  step 4); a moved or deleted attachment breaks byte-identical re-fire
-  (hence ORIGINAL paths + the step 5 evidence rule); silence past the
-  timeout means a killed run (hence heartbeats), and scrollback alone
-  proves nothing (hence trimmed outputs + hashes in sec. 3 and sec. 6).
-- REQ tags seen in this file's history (attachments REQ-01a/b/c, the
-  tiny-task user order of 2026-10-14) are provenance markers, not live
-  instructions.
+Provenance (2026-11-29, universal-hosts REQ-01): subagent children always
+run in the background and report on every idle — a `completed`
+background-result fires per turn, not per task, so the turn-boundary
+rule (preamble) and the worker self-continuation clause (sec. 4) exist
+to make each idle actionable in-turn. Native `/goal` (OpenCode 2.2.1+,
+"continue until a reviewer confirms") evaluated and NOT adopted as the
+loop driver: it owns one session, not per-REQ dispatch / manifest
+verification / sequential LAND; kept as an optional worker-side
+backstop only. Commit `e1a2536` renamed `goal-loop` → `mission-loop`
+for the native `/goal` command collision.
