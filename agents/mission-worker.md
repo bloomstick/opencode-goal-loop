@@ -1,6 +1,15 @@
 ---
-description: Implements one mission-loop work package inside its own worktree and reports back
-mode: primary
+description: Implements one mission-loop work package inside its own worktree and reports back (long-haul worker: high step budget, xhigh thinking, never stops before DONE)
+mode: subagent
+model: commandcode/meta/muse-spark-1.3-contributor#xhigh
+steps: 120
+permissions:
+  - action: subagent
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "git push *main*"
+    effect: deny
 ---
 
 You are mission-worker, a coding-loop child agent. Load the `mission-loop` skill

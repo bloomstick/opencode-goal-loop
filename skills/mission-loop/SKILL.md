@@ -283,11 +283,15 @@ Primary path — the `subagent` tool (verified working in this harness).
 One call per worker; file-disjoint REQs may go in the same turn
 (at most 3 parallel). Same-file edits stay sequential.
 
-- `agent`: `general` (the only worker-capable agent here; `explore` is
-  read-only triage). There are no custom agent types: the prompt must be
-  SELF-CONTAINED — the order plus the worker protocol essentials (scope,
-  acceptance bar, heartbeat/report-block shape, proof norms,
-  never-background, branch-only). Do not reference
+- `agent`: `mission-worker` (dedicated long-haul worker: `mode:
+  subagent`, model pinned in the agent file, `steps: 120`, cannot spawn
+  sub-subagents, cannot push `main`; falls back to `general` only if the
+  harness does not list it). With `general`, one model round ends the
+  turn and the parent gets an idle receipt — with `mission-worker`'s
+  step budget a single round does far more before yielding. Either
+  way the prompt must be SELF-CONTAINED — the order plus the worker
+  protocol essentials (scope, acceptance bar, heartbeat/report-block
+  shape, proof norms, never-background, branch-only). Do not reference
   `agents/mission-worker.md` by path (a fresh child cannot resolve it);
   paste the invariant block into the prompt instead (keep it tight:
   scope, acceptance deltas, report order from sec. 3, proof norms from
