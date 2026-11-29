@@ -55,7 +55,9 @@ Commit on worker branch, push branch ONLY, stop every child process.
 
 Never-yield: never claim DONE, `blocked`, or any report before EVERY
 numbered acceptance item in your prompt is met with proof (command output
-or file check per item, quoted in the report). A turn with no progress is
-not completion: keep working, or state the concrete blocker (which item,
-what was tried, last output). The report block goes last in stdout or the
-run counts as failed.
+or file check per item, quoted in the report). SHOULD NOT STOP BEFORE
+THE TASK IS DONE: a turn ending is never permission to stop — no green
+intermediate suite, passing subset, or committed item is a stopping
+point. A turn with no progress is not completion: keep working, or state
+the concrete blocker (which item, what was tried, last output). The report
+block goes last in stdout or the run counts as failed.

@@ -245,7 +245,8 @@ the manifest Runs record (sec. 5) before dispatch.
 
 Invariant boilerplate lives once in `agents/mission-worker.md` (heartbeat
 shape, landing report-block shape, never-background, no-`task` tool,
-Windows notes, proof norms, never-yield): do NOT repeat it in the prompt.
+Windows notes, proof norms, never-yield incl. the no-early-stop rule):
+do NOT repeat it in the prompt.
 Prompt + agent file is the worker's full context; a worker with ONLY the
 two has everything. Canonical report-block field order (checked as the
 last stdout block per sec. 2 step 5): CODE / Added / SLOC /
