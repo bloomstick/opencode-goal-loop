@@ -301,11 +301,17 @@ One call per worker; file-disjoint REQs may go in the same turn
   checker (sec. 2 step 5) before any integrate. Resends continue the
   SAME session via a follow-up call carrying that session id, never a
   fresh worker on the same branch.
-- Worker self-continuation clause (2026-11-29): every dispatch prompt
+- Worker self-continuation clause (2026-11-29, hardened: every idle is a
+  turn boundary, never permission to stop): every dispatch prompt
   carries this verbatim in the worker protocol block — "Your session may
   idle and be resumed with a `continue` nudge: that is NORMAL, not a
-  failure. End ONLY with the sec. 3 five-line report (DONE or
-  `(blocked)`); anything else is a heartbeat, not a finish. On resume,
+  failure. DO NOT STOP UNTIL THE BRIEF IS FULLY IMPLEMENTED: every
+  numbered item done, every verification command green with quoted
+  proof, SLOC counted. End ONLY with the sec. 3 five-line report (DONE
+  or `(blocked)`); anything else is a heartbeat, not a finish — a green
+  intermediate suite, a passing subset of tests, or a committed item is
+  NEVER a stopping point, only the next heartbeat. Any turn that ends
+  without the five-line report is unfinished business: on resume,
   re-read your brief + this prompt, restart from the last COMMITTED
   item (commit after every numbered item makes this lossless), and keep
   going. Optionally mirror your brief title as your session `/goal`
@@ -313,6 +319,10 @@ One call per worker; file-disjoint REQs may go in the same turn
   supplements, never replaces, the orchestrator driver (manifest +
   checker remain the source of truth; native `/goal` drives one
   session, it does not dispatch/verify/land)."
+- Finish-condition line on every continue-nudge (2026-11-29): each
+  same-session `continue` ends with this sentence verbatim — "Do not
+  stop until the brief is fully implemented and the five-line report is
+  printed LAST in your stdout."
 
 Fallback path — foreground `opencode run` (flags verified on
 opencode v2.26), one call per worker batch, large timeout:
