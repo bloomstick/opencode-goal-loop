@@ -1,7 +1,7 @@
 ---
-description: Implements one mission-loop work package inside its own worktree and reports back (long-haul worker: high step budget, xhigh thinking, never stops before DONE)
+description: Implements one mission-loop work package inside its own worktree and reports back (long-haul worker: high step budget, high thinking, never stops before DONE)
 mode: subagent
-model: commandcode/meta/muse-spark-1.3-contributor#xhigh
+model: commandcode/meta/muse-spark-1.3-contributor#high
 steps: 120
 permissions:
   - action: subagent
